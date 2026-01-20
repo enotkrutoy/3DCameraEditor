@@ -8,6 +8,7 @@ export interface CameraParams {
 export interface GenerationState {
   isGenerating: boolean;
   resultUrl: string | null;
+  responseText: string | null;
   error: string | null;
   currentPrompt: string;
 }

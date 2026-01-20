@@ -1,3 +1,4 @@
+
 import { GoogleGenAI } from "@google/genai";
 import { CameraParams, AZIMUTH_MAP, ELEVATION_MAP, DISTANCE_MAP } from "../types";
 
@@ -14,17 +15,22 @@ export const buildCameraPrompt = (params: CameraParams): string => {
   const elevationName = ELEVATION_MAP[elevationSnapped];
   const distanceName = DISTANCE_MAP[distanceSnapped];
 
-  return `recreate the main subject of this image from a ${azimuthName}, ${elevationName}, ${distanceName}. Ensure the lighting and style remain consistent with the original.`;
+  return `Describe in detail or recreate (if capable) the main subject of this image from a ${azimuthName}, ${elevationName}, ${distanceName}. Maintain lighting and style.`;
 };
+
+export interface GeminiResponse {
+  imageUrl: string | null;
+  text: string | null;
+}
 
 export const editImageWithGemini = async (
   base64Image: string,
   params: CameraParams
-): Promise<string> => {
+): Promise<GeminiResponse> => {
   const apiKey = process.env.API_KEY;
   
   if (!apiKey || apiKey === "undefined" || apiKey === "") {
-    throw new Error("API Key is not configured properly in Vercel. Please ensure 'API_KEY' environment variable is set in your project settings and trigger a new deployment.");
+    throw new Error("API Key is missing or invalid in environment variables.");
   }
 
   const ai = new GoogleGenAI({ apiKey });
@@ -46,28 +52,25 @@ export const editImageWithGemini = async (
       },
     });
 
-    let resultImageUrl = '';
+    let imageUrl = null;
+    let text = response.text || null;
     
     const candidate = response.candidates?.[0];
     if (candidate?.content?.parts) {
       for (const part of candidate.content.parts) {
         if (part.inlineData) {
-          resultImageUrl = `data:image/png;base64,${part.inlineData.data}`;
+          imageUrl = `data:image/png;base64,${part.inlineData.data}`;
           break;
         }
       }
     }
 
-    if (!resultImageUrl) {
-      throw new Error("The model did not return an image. It might have reached a safety filter or provided only text. Try a simpler image or a different angle.");
-    }
-
-    return resultImageUrl;
+    return { imageUrl, text };
   } catch (error: any) {
-    console.error("Gemini Edit Error:", error);
+    console.error("Gemini API Error:", error);
     if (error.message?.includes('429')) {
-      throw new Error("Rate limit exceeded. Please wait a moment before trying again.");
+      throw new Error("Rate limit exceeded (429). The Free Tier model 'gemini-2.5-flash' has limits. Please wait 60 seconds.");
     }
-    throw new Error(error.message || "Failed to process image with Gemini.");
+    throw new Error(error.message || "Failed to contact Gemini API.");
   }
 };
