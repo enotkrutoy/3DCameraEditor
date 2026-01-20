@@ -32,7 +32,7 @@ export const editImageWithGemini = async (
 
   try {
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash-image',
+      model: 'gemini-2.5-flash',
       contents: {
         parts: [
           {
@@ -59,12 +59,15 @@ export const editImageWithGemini = async (
     }
 
     if (!resultImageUrl) {
-      throw new Error("The model did not return an image. It might have reached a safety filter or provided only text.");
+      throw new Error("The model did not return an image. It might have reached a safety filter or provided only text. Try a simpler image or a different angle.");
     }
 
     return resultImageUrl;
   } catch (error: any) {
     console.error("Gemini Edit Error:", error);
+    if (error.message?.includes('429')) {
+      throw new Error("Rate limit exceeded. Please wait a moment before trying again.");
+    }
     throw new Error(error.message || "Failed to process image with Gemini.");
   }
 };
