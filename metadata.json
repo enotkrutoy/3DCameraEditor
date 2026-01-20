@@ -1,0 +1,7 @@
+{
+  "name": "Gemini 3D Camera Editor",
+  "description": "An advanced image editing application that uses the Gemini API to recreate images from different 3D camera angles, featuring a Three.js interactive viewport.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
